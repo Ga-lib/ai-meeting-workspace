@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "afterword",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "ai": { "binding": "AI" },
+  // Replace database_id with your own when you deploy to another account.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "afterword",
+      "database_id": "4c4b6bb1-a494-4116-8b97-f658444cc9db",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "GUARD", "class_name": "LoginGuard" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LoginGuard"] }],
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "5201", "simple": { "limit": 240, "period": 60 } },
+    { "name": "AUTH_LIMIT", "namespace_id": "5202", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": { "AI_MODEL": "@cf/openai/gpt-oss-20b", "AI_DAILY_UNITS": "250" }
+}

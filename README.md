@@ -23,8 +23,8 @@ Eight hand-labelled meetings in [`evals/`](evals/cases.ts), including one in Ban
 | ---------------------------------------------- | ----------------------- |
 | Tasks found                                    | 14 of 15, none invented |
 | Task owner / due date                          | 14 of 14 / 12 of 12     |
-| Decisions found                                | 8 of 8, plus 2 extra    |
-| Open questions found                           | 5 of 5, plus 2 extra    |
+| Decisions found                                | 7 of 8, plus 1 extra    |
+| Open questions found                           | 5 of 5, plus 3 extra    |
 | Questions answered, with the right source line | 7 of 9                  |
 | Says "not found" when the answer is missing    | 5 of 5                  |
 
@@ -59,7 +59,7 @@ Open <http://localhost:5173>. Everything except the AI works offline. The AI nee
 | Command            | What it does                                                             |
 | ------------------ | ------------------------------------------------------------------------ |
 | `npm run check`    | Lint and type-check                                                      |
-| `npm test`         | 55 API and text tests                                                    |
+| `npm test`         | 57 API and text tests                                                    |
 | `npm run test:e2e` | 4 browser journeys on desktop and phone sizes, with accessibility checks |
 | `npm run eval`     | Scores the real model on the labelled meetings                           |
 

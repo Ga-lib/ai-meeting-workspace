@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cite, ground } from "../worker/ai";
+import { cite, ground, plainSpaces } from "../worker/ai";
 import { resolveDue } from "../worker/due";
 import { parseTranscript } from "../worker/transcript";
 
@@ -99,7 +99,31 @@ describe("checking the model's output against the transcript", () => {
       ],
       [source(1), source(2), source(3)],
     );
-    expect(result.text).toBe("B.[1][2] Again.[1]");
-    expect(result.sources.map((s) => s.line)).toEqual([3, 1]);
+    expect(result.text).toBe("B.[1][2] Again.[2]");
+    expect(result.sources.map((s) => s.line)).toEqual([1, 3]);
+  });
+  it("keeps only the two closest lines when the model cites a whole passage", () => {
+    const passage = [
+      "Three things today: the school visit and the budget.",
+      "The museum can take us on the 14th or the 21st of January.",
+      "The 14th clashes with exams.",
+      "OK, the 21st it is. I'll book the museum tomorrow.",
+    ].map((text, i) => ({
+      n: i + 1,
+      meetingId: "m",
+      meetingTitle: "M",
+      heldOn: "2026-12-02",
+      line: i + 1,
+      speaker: null,
+      text,
+    }));
+    const result = cite(
+      [{ text: "The museum visit is on the 21st of January.", sources: [1, 2, 3, 4] }],
+      passage,
+    );
+    expect(result.sources.map((s) => s.line)).toEqual([2, 4]);
+  });
+  it("replaces narrow spaces and special hyphens", () => {
+    expect(plainSpaces("21\u202fJanuary, catch\u2011up")).toBe("21 January, catch-up");
   });
 });

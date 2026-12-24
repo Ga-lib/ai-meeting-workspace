@@ -82,6 +82,22 @@ test("a new user adds a meeting and works on its tasks", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByText("Sadia · Due")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit “Take the museum visit on the 21st”" }).click();
+  await page.getByLabel("Text").fill("The museum visit is on 21 January");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("The museum visit is on 21 January", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Write a follow-up" }).click();
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue(
+    /- The museum visit is on 21 January\n/,
+  );
+  await healthy(page, "follow-up");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("link", { name: "Tasks", exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download due dates for your calendar" }).click();
+  expect((await download).suggestedFilename()).toBe("afterword-tasks.ics");
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("banner").getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Email").fill(email);
@@ -91,6 +107,37 @@ test("a new user adds a meeting and works on its tasks", async ({ page }) => {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.locator("form").getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Staff room catch-up" })).toBeVisible();
+});
+
+test("a recording becomes a transcript to check", async ({ page }) => {
+  await page.goto("/");
+  await register(page, "Rafi");
+  await page.getByRole("link", { name: "Add a meeting" }).click();
+  const seconds = 70;
+  const sound = Buffer.alloc(44 + seconds * 8000 * 2);
+  sound.write("RIFF", 0);
+  sound.writeUInt32LE(sound.length - 8, 4);
+  sound.write("WAVEfmt ", 8);
+  sound.writeUInt32LE(16, 16);
+  sound.writeUInt16LE(1, 20);
+  sound.writeUInt16LE(1, 22);
+  sound.writeUInt32LE(8000, 24);
+  sound.writeUInt32LE(16000, 28);
+  sound.writeUInt16LE(2, 32);
+  sound.writeUInt16LE(16, 34);
+  sound.write("data", 36);
+  sound.writeUInt32LE(sound.length - 44, 40);
+  const picker = page.getByLabel("Open a recording or file");
+  await picker.setInputFiles({ name: "Staff room.wav", mimeType: "audio/wav", buffer: sound });
+  await expect(page.getByText("Check the text before you save it.")).toBeVisible();
+  const line = "I will book the museum tomorrow.\nRima writes the form.";
+  await expect(page.getByLabel("Transcript or notes")).toHaveValue(`${line}\n${line}`);
+  await expect(page.getByLabel("Title")).toHaveValue("Staff room");
+  await healthy(page, "recording");
+
+  await picker.setInputFiles({ name: "broken.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("no") });
+  await expect(page.getByText("Your browser can't open this recording.")).toBeVisible();
+  await expect(page.getByLabel("Transcript or notes")).toHaveValue(`${line}\n${line}`);
 });
 
 test("a teammate joins by link and can only read", async ({ page, browser, baseURL }) => {

@@ -1,7 +1,7 @@
 import type { User } from "../shared/types";
 import { AppError } from "./http";
 
-export const COSTS = { extract: 3, ask: 1 } as const;
+export const COSTS = { extract: 3, ask: 1, minuteOfAudio: 1 } as const;
 const USER_UNITS = 45;
 const DEMO_UNITS = 9;
 

@@ -27,6 +27,13 @@ erDiagram
 
 Deleting a workspace or meeting removes everything under it through foreign keys. Triggers keep the full-text index in step.
 
+## Writing down a recording
+
+1. The browser opens the file and turns it into 16 kHz mono sound. The original file is not uploaded.
+2. It cuts the sound into pieces of up to a minute, at the quietest moment near the end, and sends them one by one. A failure halfway keeps the text so far.
+3. Whisper returns the text. If it is less than 70% sure of the language, the text is refused, because it then tends to invent sentences.
+4. The text goes into the form for a person to check. Nothing is saved until they press save, and the sound is never stored.
+
 ## Reading a meeting
 
 1. The transcript is split into numbered lines and saved first, so an AI failure never loses it.
@@ -37,7 +44,7 @@ Deleting a workspace or meeting removes everything under it through foreign keys
 
 ## Asking
 
-Full-text search picks up to 12 matching lines plus their neighbours, only from the current workspace. The model must name source lines for every sentence. A sentence without a real source is removed, and an answer without any becomes "not found". If the search finds nothing, the model is not called.
+Full-text search picks up to 12 matching lines plus their neighbours, only from the current workspace. The model must name source lines for every sentence. A sentence without a real source is removed, and an answer without any becomes "not found". With fewer than six lines, the small model suggests related words and the search runs once more. If there are still no lines, the answer is "not found" without asking the model.
 
 ## Decisions
 

@@ -23,7 +23,10 @@ export async function api<T = void>(
       method,
       ...(body === undefined
         ? {}
-        : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+        : {
+            headers: { "content-type": body instanceof Blob ? body.type : "application/json" },
+            body: body instanceof Blob ? body : JSON.stringify(body),
+          }),
     });
   } catch {
     throw new RequestError(0, "offline", "Can't reach the server. Check your connection and try again.");

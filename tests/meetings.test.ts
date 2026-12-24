@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import type { Meeting } from "../shared/types";
+import { toWav } from "../src/audio";
 import { EXTRACTION, fakeAi, signUp, TRANSCRIPT } from "./client";
 
 const HELD_ON = "2026-12-02"; // a Wednesday
@@ -105,12 +106,23 @@ describe("asking", () => {
     expect(data.sources).toMatchObject([{ n: 1, line: 2, speaker: "Mitu", meetingTitle: "Invoices" }]);
   });
 
-  it("says it does not know when nothing matches, without calling the model", async () => {
-    const ai = fakeAi({ found: true, sentences: [{ text: "Sure.", sources: [1] }] });
+  it("says it does not know when nothing matches, even with related words", async () => {
+    const ai = fakeAi({ words: ["animal", "stripes"] });
     const user = await signUp("Rafi", { AI: ai });
     await addMeeting(user);
     expect((await user.post(`${user.home}/ask`, { question: "Where is the zebra?" })).data.found).toBe(false);
-    expect(ai.calls).toHaveLength(0);
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it("finds a line that uses other words than the question", async () => {
+    const ai = fakeAi(
+      { words: ["bill", "invoice", "client"] },
+      { found: true, sentences: [{ text: "Rafi sends the pilot invoice by Friday.", sources: [3] }] },
+    );
+    const user = await signUp("Rafi", { AI: ai });
+    await addMeeting(user);
+    const { data } = await user.post(`${user.home}/ask`, { question: "When do customers get billed?" });
+    expect(data).toMatchObject({ found: true, sources: [{ line: 3 }] });
   });
 
   it("refuses an answer that has no citation", async () => {
@@ -124,7 +136,7 @@ describe("asking", () => {
   });
 
   it("never searches another workspace, and forgets deleted meetings", async () => {
-    const ai = fakeAi({ found: true, sentences: [{ text: "Yes.", sources: [1] }] });
+    const ai = fakeAi({ found: true, words: [], sentences: [{ text: "Yes.", sources: [1] }] });
     const [a, b] = [await signUp("Rafi", { AI: ai }), await signUp("Mitu", { AI: ai })];
     const path = await addMeeting(a);
     const ask = (user: Person) => user.post(`${user.home}/ask`, { question: "invoice export" });
@@ -143,5 +155,81 @@ describe("asking", () => {
       question: `invoice") OR scope:* NEAR("a* '; DROP TABLE`,
     });
     expect(status).toBe(200);
+  });
+});
+
+describe("correcting a meeting", () => {
+  it("lets an editor change or delete a decision and rename the meeting", async () => {
+    const user = await signUp("Rafi", { AI: fakeAi(EXTRACTION) });
+    const path = await addMeeting(user);
+    await user.post(`${path}/read`);
+    const [decision, question] = ((await user.get(path)).data as Meeting).notes;
+    expect((await user.patch(`${user.home}/notes/${decision?.id}`, { text: "CSV only" })).status).toBe(204);
+    expect((await user.patch(`${user.home}/notes/${decision?.id}`, { text: " " })).status).toBe(422);
+    expect((await user.delete(`${user.home}/notes/${question?.id}`)).status).toBe(204);
+    expect((await user.patch(path, { title: "Export plan" })).status).toBe(204);
+    const meeting = (await user.get(path)).data as Meeting;
+    expect(meeting.title).toBe("Export plan");
+    expect(meeting.notes.map((n) => n.text)).toEqual(["CSV only"]);
+  });
+
+  it("refuses people from other workspaces", async () => {
+    const owner = await signUp("Rafi", { AI: fakeAi(EXTRACTION) });
+    const path = await addMeeting(owner);
+    await owner.post(`${path}/read`);
+    const note = ((await owner.get(path)).data as Meeting).notes[0]?.id;
+    const other = await signUp("Mitu");
+    expect((await other.patch(`${other.home}/notes/${note}`, { text: "Mine" })).status).toBe(404);
+    expect((await other.delete(`${other.home}/notes/${note}`)).status).toBe(404);
+    expect((await other.delete(`${owner.home}/notes/${note}`)).status).toBe(404);
+    const id = path.split("/").at(-1);
+    expect((await other.patch(`${other.home}/meetings/${id}`, { title: "Mine" })).status).toBe(404);
+  });
+});
+
+describe("recordings", () => {
+  const wav = (seconds = 1) => toWav(new Float32Array(16_000 * seconds)).arrayBuffer();
+  const whisper = (reply: string | Error, language_probability = 0.99) => ({
+    run: async (_model: string, input: { language?: string }) => {
+      if (reply instanceof Error) throw reply;
+      const segments = reply.split("|").map((text) => ({ text }));
+      return { segments, transcription_info: { language: input.language ?? "en", language_probability } };
+    },
+  });
+  const send = async (user: Person, body?: ArrayBuffer | string, type = "audio/wav") =>
+    user.send("POST", `${user.home}/transcribe`, body ?? (await wav()), { "content-type": type });
+  const used = (user: Person) =>
+    env.DB.prepare("SELECT units FROM ai_usage WHERE subject = ?").bind(user.id).first("units");
+
+  it("turns a minute of sound into text and counts it", async () => {
+    const user = await signUp("Rafi", { AI: whisper(" Hello there. We can start.| no full stop here") });
+    expect((await send(user, await wav(60))).data).toEqual({
+      text: "Hello there.\nWe can start.\nno full stop here",
+      language: "en",
+    });
+    expect(await used(user)).toBe(1);
+  });
+
+  it("refuses to guess the language, because the model then invents sentences", async () => {
+    const user = await signUp("Rafi", { AI: whisper("I am not going to be a good job.", 0.38) });
+    expect((await send(user)).data.error.code).toBe("language");
+    expect(await used(user)).toBe(0);
+    const chosen = await user.send("POST", `${user.home}/transcribe?language=bn`, await wav(), {
+      "content-type": "audio/wav",
+    });
+    expect([chosen.status, chosen.data.language]).toEqual([200, "bn"]);
+  });
+
+  it("gives the allowance back when the model fails", async () => {
+    const user = await signUp("Rafi", { AI: whisper(new Error("down")) });
+    expect((await send(user)).data.error.code).toBe("ai_failed");
+    expect(await used(user)).toBe(0);
+  });
+
+  it("refuses files that are not sound, and pieces that are too long", async () => {
+    const user = await signUp("Rafi", { AI: whisper("x") });
+    expect((await send(user, "x".repeat(2000))).status).toBe(422);
+    expect((await send(user, undefined, "text/plain")).status).toBe(415);
+    expect((await send(user, await wav(90))).status).toBe(413);
   });
 });

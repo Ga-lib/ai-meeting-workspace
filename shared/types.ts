@@ -87,4 +87,30 @@ export interface Answer {
 export interface ApiError {
   error: { code: string; message: string; fields?: Record<string, string>; requestId: string };
 }
-export const LIMITS = { transcriptChars: 40_000, transcriptLines: 800, passwordMin: 10 } as const;
+export const LIMITS = {
+  transcriptChars: 40_000,
+  transcriptLines: 800,
+  passwordMin: 10,
+  audioMinutes: 20,
+} as const;
+
+/** Languages offered for a recording, by the code the speech model uses. */
+export const LANGUAGES = {
+  en: "English",
+  bn: "Bangla (less accurate)",
+  hi: "Hindi",
+  ur: "Urdu",
+  ar: "Arabic",
+  zh: "Chinese",
+  fr: "French",
+  de: "German",
+  id: "Indonesian",
+  ja: "Japanese",
+  pt: "Portuguese",
+  es: "Spanish",
+} as const;
+export type Language = keyof typeof LANGUAGES;
+export interface Transcribed {
+  text: string;
+  language: string | null;
+}

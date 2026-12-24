@@ -12,6 +12,7 @@ Please report a problem through **Security → Report a vulnerability** on GitHu
 - **Browser:** a strict content security policy with no inline scripts or styles, and no third-party requests.
 - **AI:** the model has no tools and cannot change data. Its output is validated and shown as plain text.
 - **Limits:** request limits per address, and daily AI limits per person and for the whole site.
+- **Recordings** are sent to the speech model in pieces and never stored.
 - **Logs** contain a request ID, route and status, not transcripts, passwords or tokens.
 
 ## What is not in place

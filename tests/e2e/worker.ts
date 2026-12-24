@@ -15,8 +15,19 @@ const ANSWER = {
 
 /** The real app with a scripted model, so browser tests are free and give the same result each time. */
 const AI = {
-  async run(_model: string, input: { messages: { content: string }[] }) {
-    const reply = input.messages[0]?.content.startsWith("You read") ? READ : ANSWER;
+  async run(model: string, input: { messages: { content: string }[] }) {
+    if (model.includes("whisper")) {
+      return {
+        segments: [{ text: " I will book the museum tomorrow. Rima writes the form." }],
+        transcription_info: { language: "en", language_probability: 0.99 },
+      };
+    }
+    const system = input.messages[0]?.content ?? "";
+    const reply = system.startsWith("You read")
+      ? READ
+      : system.startsWith("You help")
+        ? { words: [] }
+        : ANSWER;
     return { choices: [{ message: { content: JSON.stringify(reply) } }] };
   },
 };

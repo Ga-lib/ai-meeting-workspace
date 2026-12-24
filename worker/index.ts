@@ -18,6 +18,14 @@ const sameOrigin = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
+const limitBody = (maxSize: number) =>
+  bodyLimit({
+    maxSize,
+    onError: () => {
+      throw new AppError(413, "too_large", "That is too much for one request.");
+    },
+  });
+
 export const app = new Hono<AppEnv>()
   .basePath("/api")
   .use(async (c, next) => {
@@ -41,14 +49,9 @@ export const app = new Hono<AppEnv>()
     if (!success) throw new AppError(429, "slow_down", "Too many requests. Wait a minute and try again.");
     await next();
   })
-  .use(
-    bodyLimit({
-      maxSize: 256 * 1024,
-      onError: () => {
-        throw new AppError(413, "too_large", "That is too much text for one request.");
-      },
-    }),
-  )
+  // About a minute of 16 kHz sound is 2 MB. Everything else is text.
+  .use("/workspaces/:workspace/transcribe", limitBody(2.5 * 1024 * 1024))
+  .use((c, next) => (c.req.path.endsWith("/transcribe") ? next() : limitBody(256 * 1024)(c, next)))
   .get("/health", async (c) => {
     await c.env.DB.prepare("SELECT 1 FROM users LIMIT 1").first();
     return c.json({ ok: true });

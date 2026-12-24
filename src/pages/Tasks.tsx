@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Task, TaskStatus, Workspace } from "../../shared/types";
 import { api } from "../api";
+import { calendarFile, saveFile, withDueDate } from "../calendar";
 import { STATUS, TaskForm, TaskRow } from "../TaskRow";
 import { Button, Loading, Page, Problem } from "../ui";
 
@@ -33,6 +34,14 @@ export function Tasks({ workspace }: { workspace: Workspace }) {
             </select>
           </label>
           {workspace.role !== "viewer" && <Button onClick={() => setAdding(true)}>Add a task</Button>}
+          {withDueDate(shown).length > 0 && (
+            <Button
+              kind="plain"
+              onClick={() => saveFile("afterword-tasks.ics", "text/calendar", calendarFile(shown))}
+            >
+              Download due dates for your calendar
+            </Button>
+          )}
         </>
       }
     >

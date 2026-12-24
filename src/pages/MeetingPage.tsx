@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import type { Meeting, Note, Workspace } from "../../shared/types";
 import { api } from "../api";
+import { FollowUp, NoteForm, RenameForm } from "../MeetingDialogs";
 import { TaskRow } from "../TaskRow";
 import { Button, Confirm, Loading, Page, Problem, showDate } from "../ui";
 
@@ -23,7 +24,8 @@ export function MeetingPage({ workspace, id }: { workspace: Workspace; id: strin
   const endpoint = `/workspaces/${workspace.id}/meetings/${id}`;
   const key = [workspace.id, "meeting", id];
   const canEdit = workspace.role !== "viewer";
-  const [deleting, setDeleting] = useState(false);
+  const [open, setOpen] = useState<"follow-up" | "rename" | "delete" | null>(null);
+  const close = () => setOpen(null);
   const meeting = useQuery({
     queryKey: key,
     queryFn: () => api<Meeting>("GET", endpoint),
@@ -79,10 +81,20 @@ export function MeetingPage({ workspace, id }: { workspace: Workspace; id: strin
           <time className="muted" dateTime={heldOn}>
             {showDate(heldOn)}
           </time>
-          {canEdit && (
-            <Button kind="plain" onClick={() => setDeleting(true)}>
-              Delete meeting
+          {status === "ready" && (
+            <Button kind="quiet" onClick={() => setOpen("follow-up")}>
+              Write a follow-up
             </Button>
+          )}
+          {canEdit && (
+            <div className="actions">
+              <Button kind="plain" onClick={() => setOpen("rename")}>
+                Rename
+              </Button>
+              <Button kind="plain" onClick={() => setOpen("delete")}>
+                Delete meeting
+              </Button>
+            </div>
           )}
         </>
       }
@@ -98,6 +110,7 @@ export function MeetingPage({ workspace, id }: { workspace: Workspace; id: strin
             <>
               <p className="summary">{summary}</p>
               <Notes
+                workspace={workspace}
                 title="Decisions"
                 none="No decisions were made."
                 notes={notes.filter((n) => n.kind === "decision")}
@@ -115,6 +128,7 @@ export function MeetingPage({ workspace, id }: { workspace: Workspace; id: strin
                 )}
               </section>
               <Notes
+                workspace={workspace}
                 title="Open questions"
                 none="Nothing was left open."
                 notes={notes.filter((n) => n.kind === "question")}
@@ -150,7 +164,9 @@ export function MeetingPage({ workspace, id }: { workspace: Workspace; id: strin
           </ol>
         </section>
       </div>
-      {deleting && (
+      {open === "follow-up" && <FollowUp meeting={meeting.data} onClose={close} />}
+      {open === "rename" && <RenameForm workspace={workspace} meeting={meeting.data} onClose={close} />}
+      {open === "delete" && (
         <Confirm
           title="Delete this meeting?"
           text="Its transcript, decisions and tasks are deleted for everyone. This can't be undone."
@@ -158,14 +174,25 @@ export function MeetingPage({ workspace, id }: { workspace: Workspace; id: strin
           busy={remove.isPending}
           error={remove.error}
           onConfirm={() => remove.mutate()}
-          onClose={() => setDeleting(false)}
+          onClose={close}
         />
       )}
     </Page>
   );
 }
 
-function Notes({ title, none, notes }: { title: string; none: string; notes: Note[] }) {
+function Notes({
+  workspace,
+  title,
+  none,
+  notes,
+}: {
+  workspace: Workspace;
+  title: string;
+  none: string;
+  notes: Note[];
+}) {
+  const [editing, setEditing] = useState<Note | null>(null);
   return (
     <section>
       <h2>{title}</h2>
@@ -177,12 +204,18 @@ function Notes({ title, none, notes }: { title: string; none: string; notes: Not
                 {note.line}
               </a>
               <p>{note.text}</p>
+              {workspace.role !== "viewer" && (
+                <Button kind="plain" aria-label={`Edit “${note.text}”`} onClick={() => setEditing(note)}>
+                  Edit
+                </Button>
+              )}
             </li>
           ))}
         </ul>
       ) : (
         <p className="muted">{none}</p>
       )}
+      {editing && <NoteForm workspace={workspace} note={editing} onClose={() => setEditing(null)} />}
     </section>
   );
 }

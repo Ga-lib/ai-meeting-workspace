@@ -196,6 +196,7 @@ label.button {
 }
 .button.plain {
   border-color: transparent;
+  border-inline-width: 0;
   padding-inline: 0;
   font-weight: 400;
   text-decoration: underline;
@@ -276,6 +277,9 @@ textarea {
   gap: 0.75rem 1rem;
   align-items: center;
 }
+.actions.source {
+  align-items: end;
+}
 .stack {
   display: grid;
   gap: 1.25rem;
@@ -295,6 +299,27 @@ textarea {
   align-items: end;
   gap: 0.75rem;
   max-width: 32rem;
+}
+.progress {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+progress {
+  appearance: none;
+  width: 100%;
+  height: 0.5rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+progress::-webkit-progress-bar {
+  background: var(--paper);
+}
+progress::-webkit-progress-value {
+  background: var(--ink);
+}
+progress::-moz-progress-bar {
+  background: var(--ink);
 }
 dialog {
   width: min(32rem, calc(100vw - 2rem));
@@ -437,6 +462,15 @@ dialog::backdrop {
   grid-template-columns: 2.25rem minmax(0, 1fr);
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--rule);
+}
+.notes li:has(.button) {
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  column-gap: 0.25rem;
+}
+.notes .button {
+  min-height: 1.75rem;
+  padding-block: 0;
+  align-self: start;
 }
 .outcomes section > .muted {
   padding-top: 0.75rem;

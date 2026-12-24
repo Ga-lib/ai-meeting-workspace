@@ -34,7 +34,9 @@ export class Client {
       {
         method,
         headers: { origin: ORIGIN, cookie: this.cookie, "cf-connecting-ip": this.ip, ...headers },
-        ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }),
+        ...(body === undefined
+          ? {}
+          : { body: typeof body === "string" || body instanceof ArrayBuffer ? body : JSON.stringify(body) }),
       },
       { ...env, ...this.bindings },
     );

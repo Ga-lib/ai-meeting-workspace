@@ -9,7 +9,7 @@ import {
   type Source,
   type Task,
 } from "../shared/types";
-import { answer, extract } from "./ai";
+import { answer, extract, relatedWords, transcribe } from "./ai";
 import { type AppEnv, AppError, type Ctx, notFound, readBody } from "./http";
 import { taskColumns } from "./tasks";
 import { canEdit } from "./team";
@@ -17,6 +17,9 @@ import { keywords, parseTranscript } from "./transcript";
 import { COSTS, metered } from "./usage";
 
 const PAGE = 20;
+/** With fewer lines than this, the question is searched again with related words. */
+const ENOUGH_LINES = 6;
+const OWN_NOTE = "meeting_id IN (SELECT id FROM meetings WHERE workspace_id = ?)";
 const STALE_MS = 3 * 60_000;
 export const isoDate = z.iso.date("Enter a valid date.");
 export const scopeOf = (workspaceId: string) => `w${workspaceId.replaceAll("-", "")}`;
@@ -178,9 +181,63 @@ export const meetingRoutes = new Hono<AppEnv>()
         question: z.string().trim().min(3, "Type a question.").max(300, "Keep it under 300 characters."),
       }),
     );
-    const sources = await search(c.env.DB, c.get("workspaceId"), question);
-    if (!sources.length) return c.json(await answer(c.env, question, []));
-    return c.json(await metered(c.env, c.get("user"), COSTS.ask, () => answer(c.env, question, sources)));
+    const db = c.env.DB;
+    const workspaceId = c.get("workspaceId");
+    const reply = await metered(c.env, c.get("user"), COSTS.ask, async () => {
+      let sources = await search(db, workspaceId, keywords(question));
+      if (sources.length < ENOUGH_LINES) {
+        const more = keywords((await relatedWords(c.env, question)).join(" "));
+        sources = await search(db, workspaceId, [...keywords(question), ...more]);
+      }
+      return answer(c.env, question, sources);
+    });
+    return c.json(reply);
+  })
+
+  .post("/transcribe", canEdit, async (c) => {
+    if (c.req.header("content-type") !== "audio/wav") {
+      throw new AppError(415, "not_audio", "Send the recording as WAV.");
+    }
+    const wav = await c.req.arrayBuffer();
+    if (wav.byteLength < 1000 || new TextDecoder().decode(wav.slice(0, 4)) !== "RIFF") {
+      throw new AppError(422, "invalid", "This is not a readable recording.");
+    }
+    const language = c.req.query("language");
+    if (language !== undefined && !/^[a-z]{2,3}$/.test(language)) {
+      throw new AppError(422, "invalid", "This language isn't known.");
+    }
+    const user = c.get("user");
+    return c.json(await metered(c.env, user, COSTS.minuteOfAudio, () => transcribe(c.env, wav, language)));
+  })
+
+  .patch("/meetings/:meeting", canEdit, async (c) => {
+    const { title } = await readBody(
+      c,
+      z.object({ title: z.string().trim().min(1, "Give the meeting a title.").max(140) }),
+    );
+    const { id } = await meetingInWorkspace(c);
+    await c.env.DB.prepare("UPDATE meetings SET title = ? WHERE id = ?").bind(title, id).run();
+    return c.body(null, 204);
+  })
+
+  .patch("/notes/:note", canEdit, async (c) => {
+    const { text } = await readBody(
+      c,
+      z.object({ text: z.string().trim().min(1, "Write something, or delete it.").max(400) }),
+    );
+    const row = await c.env.DB.prepare(`UPDATE notes SET body = ? WHERE id = ? AND ${OWN_NOTE} RETURNING id`)
+      .bind(text, c.req.param("note"), c.get("workspaceId"))
+      .first();
+    if (!row) throw notFound("This note");
+    return c.body(null, 204);
+  })
+
+  .delete("/notes/:note", canEdit, async (c) => {
+    const row = await c.env.DB.prepare(`DELETE FROM notes WHERE id = ? AND ${OWN_NOTE} RETURNING id`)
+      .bind(c.req.param("note"), c.get("workspaceId"))
+      .first();
+    if (!row) throw notFound("This note");
+    return c.body(null, 204);
   });
 
 export function insertLines(db: D1Database, meetingId: string, workspaceId: string, lines: Line[]) {
@@ -193,8 +250,8 @@ export function insertLines(db: D1Database, meetingId: string, workspaceId: stri
 }
 
 /** The best-matching lines plus their neighbours, because an answer often sits next to the match. */
-export async function search(db: D1Database, workspaceId: string, question: string): Promise<Source[]> {
-  const terms = keywords(question).slice(0, 12);
+export async function search(db: D1Database, workspaceId: string, words: string[]): Promise<Source[]> {
+  const terms = [...new Set(words)].slice(0, 24);
   if (!terms.length) return [];
   const match = `scope : ${scopeOf(workspaceId)} AND {speaker body} : (${terms.map((t) => `"${t}"`).join(" OR ")})`;
   const { results } = await db

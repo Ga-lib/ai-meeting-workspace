@@ -51,8 +51,8 @@ export function Landing() {
           <h1>Every task, traced to the line where it was said.</h1>
           <div className="hero-side">
             <p>
-              Paste a meeting transcript. Afterword lists the decisions, the tasks and who owns them, and
-              links each one back to the transcript so you can check it.
+              Add a recording or a transcript of your meeting. Afterword lists the decisions, the tasks and
+              who owns them, and links each one back to the transcript so you can check it.
             </p>
             {invited ? (
               <p className="strong">
@@ -102,7 +102,10 @@ export function Landing() {
           <dl>
             <div>
               <dt>Reads it</dt>
-              <dd>Works with plain notes, chat-style transcripts, and VTT or SRT captions from a call.</dd>
+              <dd>
+                Works with recordings, plain notes, chat-style transcripts, and VTT or SRT captions from a
+                call.
+              </dd>
             </div>
             <div>
               <dt>Checks itself</dt>

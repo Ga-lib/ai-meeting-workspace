@@ -19,26 +19,28 @@ Paste a meeting transcript. Afterword lists the decisions, the tasks and who own
 
 Eight hand-labelled meetings in [`evals/`](evals/cases.ts), including one in Bangla, one that tries to give the AI orders, and one where nothing was decided. Results of one run on 24 December 2026:
 
-| Check | Result |
-| --- | --- |
-| Tasks found | 15 of 15, none invented |
-| Task owner / due date | 15 of 15 / 13 of 13 |
-| Decisions found | 8 of 8, plus 2 extra |
-| Open questions found | 5 of 5, plus 1 extra |
-| Questions answered, with the right source line | 9 of 9 |
-| Says "not found" when the answer is missing | 5 of 5 |
+| Check                                          | Result                  |
+| ---------------------------------------------- | ----------------------- |
+| Tasks found                                    | 14 of 15, none invented |
+| Task owner / due date                          | 14 of 14 / 12 of 12     |
+| Decisions found                                | 8 of 8, plus 2 extra    |
+| Open questions found                           | 5 of 5, plus 2 extra    |
+| Questions answered, with the right source line | 7 of 9                  |
+| Says "not found" when the answer is missing    | 5 of 5                  |
 
-Two of the eight meetings were added after the prompts were final. This is a small set, so treat it as a regression check, not as proof for every meeting. The first version scored 0 of 9 on answers with sources because the model left the sources out; they are now a required field.
+Of the two missed answers, one was a wrong "not found" and one was correct but worded differently from the label. Results change a little from run to run.
+
+Two of the eight meetings were added after the prompts were final. This is a small set, so treat it as a regression check, not as proof for every meeting. The first version scored 0 of 6 on answers, because the model left its sources out and unsourced answers are refused. Sources are now a required field.
 
 ## Built to run for free
 
-| Part | Choice |
-| --- | --- |
-| Web app | React, TypeScript, Vite |
-| API | Hono on Cloudflare Workers. It does not go to sleep. |
+| Part     | Choice                                                                    |
+| -------- | ------------------------------------------------------------------------- |
+| Web app  | React, TypeScript, Vite                                                   |
+| API      | Hono on Cloudflare Workers. It does not go to sleep.                      |
 | Database | Cloudflare D1 (SQLite) with migrations, foreign keys and full-text search |
-| AI | Workers AI: gpt-oss-120b reads meetings, gpt-oss-20b answers questions |
-| Tests | Vitest in the real Workers runtime, Playwright, axe |
+| AI       | Workers AI: gpt-oss-120b reads meetings, gpt-oss-20b answers questions    |
+| Tests    | Vitest in the real Workers runtime, Playwright, axe                       |
 
 There is no payment card and no API key anywhere in the project. [Architecture](docs/architecture.md) explains how the parts fit, and [Security](SECURITY.md) lists what is protected and what is not.
 
@@ -54,12 +56,12 @@ npm run dev
 
 Open <http://localhost:5173>. Everything except the AI works offline. The AI needs a free Cloudflare account: run `npx wrangler login` once.
 
-| Command | What it does |
-| --- | --- |
-| `npm run check` | Lint and type-check |
-| `npm test` | 55 API and text tests |
+| Command            | What it does                                                             |
+| ------------------ | ------------------------------------------------------------------------ |
+| `npm run check`    | Lint and type-check                                                      |
+| `npm test`         | 55 API and text tests                                                    |
 | `npm run test:e2e` | 4 browser journeys on desktop and phone sizes, with accessibility checks |
-| `npm run eval` | Scores the real model on the labelled meetings |
+| `npm run eval`     | Scores the real model on the labelled meetings                           |
 
 ## Deploy your own
 

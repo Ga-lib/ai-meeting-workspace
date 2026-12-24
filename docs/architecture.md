@@ -41,12 +41,12 @@ Full-text search picks up to 12 matching lines plus their neighbours, only from 
 
 ## Decisions
 
-| Decision | Why |
-| --- | --- |
-| Cloudflare instead of a sleeping free server | The demo opens at once, and database and AI are on the same free plan |
-| Passwords are hashed in a Durable Object | A safe scrypt hash needs far more than the 10 ms of CPU a free Worker request gets |
-| Every workspace route goes through one membership check | A new route is protected by default |
-| Outsiders get 404, not 403 | It does not reveal that a workspace exists |
-| Tasks carry a version number | Two people editing at once get a clear conflict, not a lost change |
-| AI use is counted per person and for the whole site | One visitor cannot use up the free allowance |
-| Two models | The larger one was better at reading and ignored planted instructions. The smaller one answered every test question, faster |
+| Decision                                                | Why                                                                                                                         |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare instead of a sleeping free server            | The demo opens at once, and database and AI are on the same free plan                                                       |
+| Passwords are hashed in a Durable Object                | A safe scrypt hash needs far more than the 10 ms of CPU a free Worker request gets                                          |
+| Every workspace route goes through one membership check | A new route is protected by default                                                                                         |
+| Outsiders get 404, not 403                              | It does not reveal that a workspace exists                                                                                  |
+| Tasks carry a version number                            | Two people editing at once get a clear conflict, not a lost change                                                          |
+| AI use is counted per person and for the whole site     | One visitor cannot use up the free allowance                                                                                |
+| Two models                                              | The larger one was better at reading and ignored planted instructions. The smaller one answered every test question, faster |

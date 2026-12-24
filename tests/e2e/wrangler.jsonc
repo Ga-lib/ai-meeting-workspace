@@ -1,0 +1,26 @@
+{
+  "name": "afterword-e2e",
+  "main": "./worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../../dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "afterword-e2e",
+      "database_id": "e2e",
+      "migrations_dir": "../../migrations"
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "GUARD", "class_name": "LoginGuard" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LoginGuard"] }],
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "1", "simple": { "limit": 10000, "period": 60 } },
+    { "name": "AUTH_LIMIT", "namespace_id": "2", "simple": { "limit": 10000, "period": 60 } }
+  ],
+  "vars": { "AI_MODEL": "scripted", "AI_DAILY_UNITS": "1000" }
+}

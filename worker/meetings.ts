@@ -13,7 +13,7 @@ import { answer, extract } from "./ai";
 import { type AppEnv, AppError, type Ctx, notFound, readBody } from "./http";
 import { taskColumns } from "./tasks";
 import { canEdit } from "./team";
-import { parseTranscript } from "./transcript";
+import { keywords, parseTranscript } from "./transcript";
 import { COSTS, metered } from "./usage";
 
 const PAGE = 20;
@@ -192,17 +192,9 @@ export function insertLines(db: D1Database, meetingId: string, workspaceId: stri
     .bind(meetingId, scopeOf(workspaceId), JSON.stringify(lines));
 }
 
-const STOP = new Set(
-  "a about an and any are as at be been by can did do does for from had has have how i in is it its me my of on or our say said should that the their them there they this to us was we were what when where which who whom why will with would you your".split(
-    " ",
-  ),
-);
-
 /** The best-matching lines plus their neighbours, because an answer often sits next to the match. */
 export async function search(db: D1Database, workspaceId: string, question: string): Promise<Source[]> {
-  const terms = [...new Set(question.toLowerCase().match(/[\p{L}\p{M}\p{N}]{2,}/gu) ?? [])]
-    .filter((t) => !STOP.has(t))
-    .slice(0, 12);
+  const terms = keywords(question).slice(0, 12);
   if (!terms.length) return [];
   const match = `scope : ${scopeOf(workspaceId)} AND {speaker body} : (${terms.map((t) => `"${t}"`).join(" OR ")})`;
   const { results } = await db

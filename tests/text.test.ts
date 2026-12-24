@@ -67,6 +67,13 @@ describe("checking the model's output against the transcript", () => {
     );
     expect(result.decisions).toEqual([{ text: "Drop the PDF export", line: 2 }]);
   });
+  it("keeps the model's line when it fits, even if a neighbour shares more words", () => {
+    const visit = parseTranscript(
+      "Kamal: The museum is free on the 14th or 21st\nSadia: Let's take the 21st",
+    );
+    const decision = { text: "Visit the museum on the 21st", line: 2 };
+    expect(ground({ ...base, decisions: [decision] }, visit, "2026-12-02").decisions[0]?.line).toBe(2);
+  });
   it("drops an owner or a deadline nobody mentioned", () => {
     const task = { text: "Send the invoice", line: 1, owner: "Zed", due: "by Monday" };
     expect(ground({ ...base, tasks: [task] }, lines, "2026-12-02").tasks[0]).toMatchObject({
@@ -85,8 +92,14 @@ describe("checking the model's output against the transcript", () => {
       speaker: null,
       text: "t",
     });
-    const result = cite("B [3, 1]. Again [3].", [source(1), source(2), source(3)]);
-    expect(result.text).toBe("B[1][2]. Again[1].");
+    const result = cite(
+      [
+        { text: "B.", sources: [3, 1] },
+        { text: "Again.", sources: [3] },
+      ],
+      [source(1), source(2), source(3)],
+    );
+    expect(result.text).toBe("B.[1][2] Again.[1]");
     expect(result.sources.map((s) => s.line)).toEqual([3, 1]);
   });
 });

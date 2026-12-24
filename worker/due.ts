@@ -59,7 +59,7 @@ export function resolveDue(phrase: string, heldOn: string): string | null {
     return thisYear && thisYear < heldOn ? calendarDate(year + 1, month, Number(dayNumber[1])) : thisYear;
   }
 
-  const span = text.match(/\b(?:in|within)\s+(\d+|[a-z]+)\s+(day|week)s?\b/);
+  const span = text.match(/\b(\d+|[a-z]+)\s+(day|week)s?\b/);
   if (span?.[1]) {
     const count = Number(span[1]) || NUMBERS[span[1]];
     if (count) return iso(base + count * (span[2] === "week" ? 7 : 1) * DAY_MS);

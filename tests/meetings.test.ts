@@ -91,16 +91,22 @@ describe("reading a meeting", () => {
 
 describe("asking", () => {
   it("answers with real citations and drops invented ones", async () => {
-    const ai = fakeAi({ found: true, answer: "They dropped the PDF export [2] for good [99]." });
+    const ai = fakeAi({
+      found: true,
+      sentences: [
+        { text: "They dropped the PDF export.", sources: [2, 99] },
+        { text: "It was too expensive.", sources: [99] },
+      ],
+    });
     const user = await signUp("Rafi", { AI: ai });
     await addMeeting(user);
     const { data } = await user.post(`${user.home}/ask`, { question: "What happened to the PDF export?" });
-    expect(data.text).toBe("They dropped the PDF export[1] for good.");
+    expect(data.text).toBe("They dropped the PDF export.[1]");
     expect(data.sources).toMatchObject([{ n: 1, line: 2, speaker: "Mitu", meetingTitle: "Invoices" }]);
   });
 
   it("says it does not know when nothing matches, without calling the model", async () => {
-    const ai = fakeAi({ found: true, answer: "Sure [1]" });
+    const ai = fakeAi({ found: true, sentences: [{ text: "Sure.", sources: [1] }] });
     const user = await signUp("Rafi", { AI: ai });
     await addMeeting(user);
     expect((await user.post(`${user.home}/ask`, { question: "Where is the zebra?" })).data.found).toBe(false);
@@ -108,7 +114,9 @@ describe("asking", () => {
   });
 
   it("refuses an answer that has no citation", async () => {
-    const user = await signUp("Rafi", { AI: fakeAi({ found: true, answer: "Trust me." }) });
+    const user = await signUp("Rafi", {
+      AI: fakeAi({ found: true, sentences: [{ text: "Trust me.", sources: [] }] }),
+    });
     await addMeeting(user);
     expect((await user.post(`${user.home}/ask`, { question: "Is the invoice sent?" })).data.found).toBe(
       false,
@@ -116,7 +124,7 @@ describe("asking", () => {
   });
 
   it("never searches another workspace, and forgets deleted meetings", async () => {
-    const ai = fakeAi({ found: true, answer: "Yes [1]" });
+    const ai = fakeAi({ found: true, sentences: [{ text: "Yes.", sources: [1] }] });
     const [a, b] = [await signUp("Rafi", { AI: ai }), await signUp("Mitu", { AI: ai })];
     const path = await addMeeting(a);
     const ask = (user: Person) => user.post(`${user.home}/ask`, { question: "invoice export" });
@@ -127,7 +135,9 @@ describe("asking", () => {
   });
 
   it("treats search operators in a question as plain words", async () => {
-    const user = await signUp("Rafi", { AI: fakeAi({ found: true, answer: "Yes [1]" }) });
+    const user = await signUp("Rafi", {
+      AI: fakeAi({ found: true, sentences: [{ text: "Yes.", sources: [1] }] }),
+    });
     await addMeeting(user);
     const { status } = await user.post(`${user.home}/ask`, {
       question: `invoice") OR scope:* NEAR("a* '; DROP TABLE`,

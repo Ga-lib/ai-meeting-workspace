@@ -8,7 +8,10 @@ const READ = {
   tasks: [{ text: "Book the museum", line: 4, owner: "Kamal", due: "tomorrow" }],
   questions: [{ text: "Is there money left in the equipment budget?", line: 9 }],
 };
-const ANSWER = { found: true, answer: "The weekly plan costs 1,450 taka for five lunches [2]." };
+const ANSWER = {
+  found: true,
+  sentences: [{ text: "The weekly plan costs 1,450 taka for five lunches.", sources: [2] }],
+};
 
 /** The real app with a scripted model, so browser tests are free and give the same result each time. */
 const AI = {

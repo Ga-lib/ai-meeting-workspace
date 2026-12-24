@@ -5,5 +5,5 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "ai": { "binding": "AI", "remote": true },
-  "vars": { "AI_MODEL": "@cf/openai/gpt-oss-20b" }
+  "vars": { "AI_READ_MODEL": "@cf/openai/gpt-oss-120b", "AI_ASK_MODEL": "@cf/openai/gpt-oss-20b" }
 }

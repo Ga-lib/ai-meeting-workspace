@@ -22,5 +22,5 @@
     { "name": "API_LIMIT", "namespace_id": "1", "simple": { "limit": 10000, "period": 60 } },
     { "name": "AUTH_LIMIT", "namespace_id": "2", "simple": { "limit": 10000, "period": 60 } }
   ],
-  "vars": { "AI_MODEL": "scripted", "AI_DAILY_UNITS": "1000" }
+  "vars": { "AI_READ_MODEL": "scripted", "AI_ASK_MODEL": "scripted", "AI_DAILY_UNITS": "1000" }
 }

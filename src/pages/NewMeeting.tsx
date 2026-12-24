@@ -56,7 +56,8 @@ export function NewMeeting({ workspace }: { workspace: Workspace }) {
       title="Add a meeting"
       aside={
         <p className="muted">
-          The transcript stays in this workspace. It is sent to the AI model once, to be read.
+          Only people in this workspace can see the transcript. Cloudflare's AI reads it, and sees matching
+          lines again when someone asks a question.
         </p>
       }
     >

@@ -148,4 +148,56 @@ Mei: Yes. We'll find someone.`,
     questions: [],
     ask: [{ question: "Why is the release delayed?", expect: "payment", line: 1 }],
   },
+  // The next two were written after the prompts were final, and the prompts were not changed for them.
+  {
+    name: "Holdout: library",
+    heldOn: "2026-11-25", // Wednesday
+    transcript: `Grace: Visitors keep asking for Sunday opening.
+Noah: We'd need two more volunteers for that.
+Grace: Let's try it, every first Sunday of the month, starting in February.
+Noah: Good. I'll look for volunteers.
+Tess: The children's corner needs new shelves. I can build them by next Friday.
+Grace: Thank you, Tess. Keep it under 200 euros, please.
+Noah: How do we want to tell people about the Sundays?
+Grace: Posters. And Noah, can you update the website this week?
+Noah: Sure.
+Tess: What do we do about the lost library cards?
+Grace: I have no idea yet.`,
+    decisions: [
+      { line: 3, has: "sunday" },
+      { line: 8, has: "poster" },
+    ],
+    tasks: [
+      { line: 4, has: "volunteers", owner: "Noah", dueOn: null },
+      { line: 5, has: "shelves", owner: "Tess", dueOn: "2026-12-04" },
+      { line: 8, has: "website", owner: "Noah", dueOn: "2026-11-27" },
+    ],
+    questions: [{ line: 10, has: "cards" }],
+    ask: [
+      { question: "When does Sunday opening start?", expect: "February", line: 3 },
+      { question: "How much can the shelves cost?", expect: "200", line: 6 },
+      { question: "Who will pay for the posters?", expect: null },
+    ],
+  },
+  {
+    name: "Holdout: notes without names",
+    heldOn: "2026-11-30", // Monday
+    transcript: `Weekly stock meeting
+- sales of the blue mug are down by a third
+- stop ordering the blue mug
+- Hana checks the prices of the two other suppliers before 10 December
+- the storeroom lock is broken, needs a locksmith
+- unclear if we take part in the spring fair
+- next meeting is on Monday`,
+    decisions: [{ line: 3, has: "blue mug" }],
+    tasks: [
+      { line: 4, has: "suppliers", owner: "Hana", dueOn: "2026-12-10" },
+      { line: 5, has: "lock", owner: null, dueOn: null },
+    ],
+    questions: [{ line: 6, has: "fair" }],
+    ask: [
+      { question: "Are we still ordering the blue mug?", expect: "no", line: 3 },
+      { question: "Which supplier is the cheapest?", expect: null },
+    ],
+  },
 ];

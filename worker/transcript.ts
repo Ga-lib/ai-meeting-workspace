@@ -50,3 +50,15 @@ export function parseTranscript(raw: string): Line[] {
   }
   return lines;
 }
+
+const STOP = new Set(
+  "a about an and any are as at be been by can did do does for from had has have how i in is it its me my of on or our say said should that the their them there they this to us was we were what when where which who whom why will with would you your".split(
+    " ",
+  ),
+);
+
+/** The distinct words that carry meaning, for searching and for comparing texts. */
+export function keywords(text: string): string[] {
+  const all = text.toLowerCase().match(/[\p{L}\p{M}\p{N}]{2,}/gu) ?? [];
+  return [...new Set(all)].filter((word) => !STOP.has(word));
+}
